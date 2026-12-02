@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz passé composé</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800;900&display=swap">
+<style>
+/* VOICE: game show, loud and quick, readable from the back row
+   IDEA: a quiz-show screen, one question at a time, the clock does the talking
+   PICTURE: the question itself, huge, with a shrinking timer bar
+   COLOUR and TYPE: one strong flat colour per level, white Rubik; level named in words
+   LAYOUT: counter top, question centre, timer bottom, quiet controls in a corner */
+:root{color-scheme:light;--ink:#fff;--bg:#1D4ED8}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Rubik,Arial,sans-serif;overflow:hidden;transition:background .6s}
+.stage{height:100vh;display:grid;grid-template-rows:auto 1fr auto;padding:clamp(16px,3vw,44px)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.pill{background:rgba(0,0,0,.22);border-radius:999px;padding:.35em 1em;font-weight:800;font-size:clamp(18px,2.4vw,34px)}
+.pill b{font-size:1.25em}
+.lvl{font-weight:700;font-size:clamp(16px,1.8vw,26px);opacity:.95}
+.mid{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:clamp(12px,2.4vh,30px)}
+.kind{display:inline-block;background:#fff;color:#111;border-radius:14px;padding:.25em .8em;font-weight:800;font-size:clamp(22px,3vw,46px);transform:rotate(-1.5deg);box-shadow:6px 6px 0 rgba(0,0,0,.25)}
+.q{font-weight:900;font-size:clamp(40px,7.2vw,118px);line-height:1.08;text-wrap:balance;max-width:95%;letter-spacing:-.5px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:clamp(10px,1.6vw,22px);width:min(1500px,100%);margin-top:clamp(6px,1.5vh,18px)}
+.opt{display:flex;align-items:center;gap:.6em;background:#fff;color:#111;border-radius:16px;padding:.45em .7em;font-weight:700;font-size:clamp(20px,2.7vw,44px);text-align:left;line-height:1.15;box-shadow:0 6px 0 rgba(0,0,0,.25);min-height:2.2em}
+.opt b{flex:none;width:1.6em;height:1.6em;border-radius:10px;display:grid;place-items:center;color:#fff;font-weight:900}
+.opt:nth-child(1) b{background:#1D4ED8}.opt:nth-child(2) b{background:#C2410C}.opt:nth-child(3) b{background:#6D28D9}.opt:nth-child(4) b{background:#111}
+.long .q{font-size:clamp(32px,5vw,82px)}.long .opt{font-size:clamp(18px,2.2vw,36px)}
+.hint{font-weight:500;font-size:clamp(16px,1.8vw,26px);opacity:.85}
+.bot{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:clamp(12px,2vw,28px)}
+.sec{width:clamp(70px,8vw,120px);aspect-ratio:1;border-radius:50%;background:#fff;color:#111;display:grid;place-items:center;font-weight:900;font-size:clamp(30px,3.8vw,58px)}
+.bar{height:clamp(16px,2.2vh,28px);background:rgba(0,0,0,.25);border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%;background:#fff;border-radius:999px;width:100%}
+.hurry .sec{background:#FFD23F;animation:pulse .5s infinite alternate}
+.hurry .bar i{background:#FFD23F}
+@keyframes pulse{to{transform:scale(1.08)}}
+.ctl{display:flex;gap:8px}
+.ctl button{width:48px;height:48px;border-radius:12px;border:0;background:rgba(0,0,0,.22);color:#fff;font:700 18px Rubik,Arial,sans-serif;cursor:pointer}
+.ctl button:hover,.ctl button:focus-visible{background:rgba(0,0,0,.4);outline:2px solid #fff}
+.cover{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:clamp(14px,3vh,34px);padding:5vw;background:var(--bg)}
+.cover h1{margin:0;font-weight:900;font-size:clamp(48px,8vw,130px);line-height:1}
+.cover p{margin:0;font-weight:500;font-size:clamp(20px,2.4vw,36px);max-width:1100px;line-height:1.35}
+.cover .big{font-weight:800}
+.go{border:0;border-radius:999px;background:#fff;color:#111;font:900 clamp(24px,3vw,44px) Rubik,Arial,sans-serif;padding:.45em 1.6em;cursor:pointer;box-shadow:0 8px 0 rgba(0,0,0,.25)}
+.go:focus-visible{outline:4px solid #FFD23F}
+.keys{font-size:clamp(14px,1.3vw,20px)!important;opacity:.8}
+.paused .q,.paused .kind{filter:blur(14px)}
+.pz{position:fixed;inset:auto 0 50% 0;text-align:center;font-weight:900;font-size:clamp(40px,6vw,90px);display:none;transform:translateY(50%)}
+.paused .pz{display:block}
+[hidden]{display:none!important}
+.bonus{color:#111}.bonus .pill,.bonus .ctl button{background:rgba(0,0,0,.14);color:#111}.bonus .bar{background:rgba(0,0,0,.15)}.bonus .bar i{background:#111}
+.bonus .kind{background:#111;color:#FFD23F}.bonus .sec{background:#111;color:#FFD23F}.bonus.hurry .sec{background:#111;color:#fff}.bonus.hurry .bar i{background:#111}
+.bonus .cover{color:#111}
+@media (prefers-reduced-motion:reduce){.hurry .sec{animation:none}body{transition:none}}
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div class="top"><span class="pill">Question <b id="num">1</b> / <span id="tot">100</span></span><span class="lvl" id="lvl"></span></div>
+  <div class="mid"><span class="kind" id="kind"></span><div class="q" id="q"></div><div class="opts" id="opts"></div><div class="hint" id="hint">Écris la lettre de la bonne réponse</div></div>
+  <div class="bot"><div class="sec" id="sec">20</div><div class="bar"><i id="bar"></i></div>
+    <div class="ctl"><button id="bPrev" title="Question précédente (←)">◀</button><button id="bPause" title="Pause (espace)">❚❚</button><button id="bNext" title="Question suivante (→)">▶</button><button id="bFs" title="Plein écran (F)">⛶</button></div></div>
+</div>
+<div class="pz">Pause</div>
+
+<div class="cover" id="start">
+  <h1>Quiz express :<br>le passé composé</h1>
+  <p class="big">Prends une feuille et écris les numéros de 1 à 100.</p>
+  <p>Pour chaque question, écris seulement la lettre de la bonne réponse (A, B, C ou D). Quand le chrono est fini, la question suivante arrive toute seule. Les questions sont de plus en plus difficiles ! Pour les 10 dernières, écris la phrase complète.</p>
+  <button class="go" id="go">C’est parti !</button>
+  <p>⚡ Attention aux questions bonus : 7 secondes seulement !</p>
+  <p class="keys">Espace : pause. Flèches : question précédente ou suivante. F : plein écran.</p>
+</div>
+<div class="cover" id="inter" hidden><p class="big" id="iLvl" style="font-size:clamp(28px,4vw,60px)"></p><h1 id="iName"></h1><p id="iTime"></p></div>
+<div class="cover" id="end" hidden><h1>Terminé !</h1><p class="big">Posez les stylos.</p><p>Vérifie que ton nom est sur ta feuille.</p></div>
+
+<script>
+{
+const LV = [
+  {name:"Échauffement", t:20, bg:"#1D4ED8"},
+  {name:"Ça chauffe", t:25, bg:"#C2410C"},
+  {name:"Attention aux pièges", t:30, bg:"#6D28D9"},
+  {name:"Niveau expert", t:35, bg:"#0F172A"},
+  {name:"Grand final : à toi d’écrire !", t:60, bg:"#0E7490"}
+];
+// [niveau, consigne, question]
+const Q = [[0, "Participe passé de…", "manger", ["mangu", "mangé", "manger", "mangi"], 0], [0, "Complète avec le bon auxiliaire", "Hier, j’___ dansé toute la nuit.", ["suis", "a", "es", "ai"], 0], [0, "Participe passé de…", "finir", ["finu", "finé", "fini", "finit"], 0], [0, "Choisis le bon mot", "___, j’ai joué au foot.", ["Hier", "La semaine prochaine", "Maintenant", "Demain"], 0], [0, "Participe passé de…", "jouer", ["joué", "jouu", "joui", "jouer"], 0], [0, "Complète avec le bon auxiliaire", "Nous ___ allés à la plage.", ["êtes", "sommes", "avons", "sont"], 0], [0, "Participe passé de…", "choisir", ["choisu", "choisé", "choisit", "choisi"], 0], [0, "Participe passé de…", "regarder", ["regardu", "regardi", "regardé", "regarder"], 0], [0, "Remets dans l’ordre", "allés / nous / au cinéma / sommes", ["Sommes nous allés au cinéma.", "Nous au cinéma sommes allés.", "Nous allés sommes au cinéma.", "Nous sommes allés au cinéma."], 3], [0, "Quelle phrase est au passé composé ?", "", ["Tu finis tes devoirs.", "Tu as fini tes devoirs.", "Tu finiras tes devoirs.", "Tu vas finir tes devoirs."], 0], [0, "L’histoire en emojis", "🍕 ➡️ 😋 ➡️ 🤢", ["Il a préparé une pizza pour ses amis.", "Il a été malade, alors il n’a pas mangé sa pizza.", "Il a mangé une pizza et il a été malade.", "Il a mangé une pizza et il a beaucoup aimé."], 3], [0, "Complète avec le bon auxiliaire", "Elles ___ parties en vacances.", ["sont", "est", "ont", "avons"], 0], [0, "Choisis le bon mot", "Le week-end ___, je suis allé à Bogotá.", ["prochain", "maintenant", "demain", "dernier"], 0], [0, "Complète avec le bon auxiliaire", "Les élèves ___ fini l’examen.", ["avons", "ont", "sont", "a"], 0], [0, "⚡ BONUS", "Participe passé de « faire » ?", ["faité", "faire", "fait", "fais"], 4], [0, "Trouve l’intrus", "Quel mot n’est pas un repère du passé ?", ["demain", "il y a deux jours", "hier", "la semaine dernière"], 0], [0, "Complète avec le bon auxiliaire", "Mon frère ___ mangé tout le gâteau !", ["ont", "as", "a", "est"], 0], [0, "Quel verbe se conjugue avec être ?", "", ["regarder", "aller", "manger", "finir"], 0], [0, "Quelle phrase est au passé composé ?", "", ["J’ai mangé une pomme.", "Je vais manger une pomme.", "Je mange une pomme.", "Je mangerai une pomme."], 0], [0, "Complète avec le bon auxiliaire", "Je ___ resté(e) à la maison.", ["es", "ai", "est", "suis"], 0], [1, "Quel verbe ne se conjugue PAS avec être ?", "", ["tomber", "manger", "rester", "arriver"], 0], [1, "La suite logique", "faire → fait     dire → dit     écrire → ?", ["écrire", "écri", "écrit", "écrivé"], 0], [1, "Trouve l’intrus", "Lequel n’est pas un participe passé ?", ["aller", "fait", "vu", "pris"], 0], [1, "Quel est l’infinitif ?", "eu", ["être", "aller", "euer", "avoir"], 0], [1, "Complète avec le bon auxiliaire", "Ils ___ à 8 heures. (arriver)", ["sont arrivé", "sont arrivés", "ont arrivés", "ont arrivé"], 0], [1, "Choisis le bon mot", "La semaine dernière, nous ___ au cinéma.", ["allons", "irons", "sommes allés", "allons aller"], 0], [1, "Participe passé de…", "faire", ["faisé", "faité", "fais", "fait"], 0], [1, "Choisis le bon accord", "Mes amies sont ___ à la fête.", ["venues", "venus", "venu", "venue"], 0], [1, "Choisis le bon mot", "Il y a deux jours, ils ___ au Mexique.", ["vont partir", "partent", "sont partis", "partiront"], 0], [1, "⚡ BONUS", "Hier, je ___ allé au parc.", ["suis", "ai", "a", "es"], 4], [1, "Choisis le bon accord", "Les garçons sont ___ dans la piscine.", ["tombées", "tombé", "tombée", "tombés"], 0], [1, "Participe passé de…", "boire", ["boiré", "bu", "boit", "buvé"], 0], [1, "Remets dans l’ordre", "a / le match / Paul / regardé", ["Paul a regardé le match.", "Paul regardé a le match.", "A Paul regardé le match.", "Paul le match a regardé."], 3], [1, "Participe passé de…", "prendre", ["prendu", "prené", "pris", "prit"], 0], [1, "L’équation", "Nous + aller + hier = ?", ["Nous avons allé.", "Nous sommes allés.", "Nous sommes aller.", "Nous allons."], 0], [1, "Participe passé de…", "voir", ["voyé", "voit", "vi", "vu"], 0], [1, "Quel est l’infinitif ?", "été", ["éteindre", "être", "avoir", "étudier"], 0], [1, "Choisis le bon accord", "Marie est ___ au cinéma.", ["allée", "allées", "allé", "allés"], 0], [1, "L’histoire en emojis", "🚌 ➡️ 🏫 ➡️ 😴", ["Il a raté le bus et il est arrivé en retard à l’école.", "Il a dormi dans le bus et il n’est pas allé à l’école.", "Il est allé à l’école en bus et il a dormi en classe.", "Il est rentré de l’école en bus et il a fait une sieste."], 3], [1, "Complète avec le bon auxiliaire", "J’___ un café. (boire)", ["ai boit", "ai buvé", "suis bu", "ai bu"], 0], [2, "Choisis le bon accord", "Paul et Marie sont ___ en retard.", ["arrivés", "arrivé", "arrivées", "arrivée"], 0], [2, "Réponds par non", "Tu as fini tes devoirs ?", ["Non, je ne suis pas fini mes devoirs.", "Non, je n’ai pas fini mes devoirs.", "Non, je n’ai fini pas mes devoirs.", "Non, je n’ai pas fini tes devoirs."], 1], [2, "Trouve l’intrus", "Quel participe passé est faux ?", ["lu", "bu", "prendu", "mis"], 0], [2, "Réponds par non", "Tu es allé à la fête ?", ["Non, je n’ai pas allé à la fête.", "Non, je ne suis allé pas à la fête.", "Non, je suis pas allé à la fête.", "Non, je ne suis pas allé à la fête."], 1], [2, "⚡ BONUS", "Le contraire de « j’ai mangé » ?", ["je n’ai pas mangé", "je n’ai mangé pas", "je ne mange pas", "je pas mangé"], 4], [2, "Quelle question est correcte ?", "", ["Où est-ce que tu es aller ?", "Où est-ce que tu allé ?", "Où est-ce que tu as allé ?", "Où est-ce que tu es allé ?"], 0], [2, "Trouve l’intrus", "Quel verbe n’a pas un participe passé en -i ?", ["partir", "finir", "vendre", "choisir"], 0], [2, "Transforme à la forme négative", "J’ai mangé.", ["Je ne pas ai mangé.", "Je n’ai pas mangé.", "Je pas ai mangé.", "Je n’ai mangé pas."], 1], [2, "La suite logique", "Je mange → J’ai mangé     Elle part → ?", ["Elle est parti.", "Elle est partie.", "Elle a partie.", "Elle a parti."], 0], [2, "Transforme au passé composé", "Nous allons au parc.", ["Nous sommes allés au parc.", "Nous avons allés au parc.", "Nous sommes aller au parc.", "Nous avons allé au parc."], 1], [2, "Quel mot est faux ?", "Nous avons allés au stade.", ["allés", "stade", "avons", "Nous"], 0], [2, "Transforme au passé composé", "Les enfants tombent dans la neige.", ["Les enfants sont tombé dans la neige.", "Les enfants sont tombées dans la neige.", "Les enfants ont tombé dans la neige.", "Les enfants sont tombés dans la neige."], 1], [2, "Quel est l’infinitif ?", "né", ["nager", "neiger", "nier", "naître"], 0], [2, "Transforme au passé composé", "Mes cousines arrivent.", ["Mes cousines ont arrivé.", "Mes cousines sont arrivés.", "Mes cousines sont arrivées.", "Mes cousines sont arrivée."], 1], [2, "L’équation", "Elle + prendre + hier = ?", ["Elle a pris.", "Elle prend.", "Elle est prise.", "Elle a prendu."], 0], [2, "Transforme au passé composé", "Je fais mes devoirs.", ["J’ai faire mes devoirs.", "J’ai fait mes devoirs.", "Je suis fait mes devoirs.", "J’ai fais mes devoirs."], 1], [2, "La suite logique", "voir → vu     lire → lu     boire → ?", ["bu", "boiré", "buvu", "bou"], 0], [2, "Transforme à la forme négative", "Ils ont vu le match.", ["Ils n’ont vu pas le match.", "Ils n’ont pas voir le match.", "Ils ne pas ont vu le match.", "Ils n’ont pas vu le match."], 1], [2, "Participe passé de…", "lire", ["liré", "lit", "lu", "lisé"], 0], [2, "⚡ BONUS", "« vu » vient de… ?", ["venir", "voir", "vouloir", "vivre"], 4], [2, "Quel mot est faux ?", "Mes sœurs sont arrivé hier.", ["hier", "sont", "Mes", "arrivé"], 0], [2, "Transforme à la forme négative", "Elles sont restées à la maison.", ["Elles ne pas sont restées à la maison.", "Elles ne sont restées pas à la maison.", "Elles ne sont pas restées à la maison.", "Elles n’ont pas restées à la maison."], 1], [2, "Remets dans l’ordre", "pas / n’ / mangé / ai / je", ["Je n’ai pas mangé.", "Je pas n’ai mangé.", "Je n’ai mangé pas.", "Je ai n’ pas mangé."], 3], [2, "Transforme au passé composé", "Elle boit un jus d’orange.", ["Elle est bu un jus d’orange.", "Elle a bu un jus d’orange.", "Elle a boit un jus d’orange.", "Elle a buvé un jus d’orange."], 1], [2, "Quel mot est faux ?", "Hier, elle a allé au cinéma.", ["a", "Hier", "cinéma", "allé"], 0], [3, "Trouve l’intrus", "Quelle phrase n’est pas au passé composé ?", ["Nous sommes partis.", "Il a lu.", "Tu as fini.", "Je vais partir."], 3], [3, "Transforme au passé composé", "Mes parents vendent la voiture.", ["Mes parents ont vendé la voiture.", "Mes parents ont vendi la voiture.", "Mes parents ont vendu la voiture.", "Mes parents sont vendus la voiture."], 1], [3, "Remets dans l’ordre", "ne / elle / pas / partie / est", ["Elle ne pas est partie.", "Elle n’est pas partie.", "Elle n’est partie pas.", "Elle est ne pas partie."], 3], [3, "Transforme au passé composé + négation", "Elles voient Paul.", ["Elles ne sont pas vues Paul.", "Elles n’ont vu pas Paul.", "Elles n’ont pas vu Paul.", "Elles n’ont pas voir Paul."], 1], [3, "Choisis le bon accord", "Les filles ne sont pas ___ dans le bus.", ["montés", "montées", "montée", "monté"], 0], [3, "Transforme au passé composé + négation", "Tu vois le film.", ["Tu n’as pas vu le film.", "Tu n’as pas voir le film.", "Tu n’as vu pas le film.", "Tu n’es pas vu le film."], 1], [3, "Quelle phrase est correcte ?", "", ["Ma sœur et moi, nous avons allées à la plage.", "Ma sœur et moi, nous sommes aller à la plage.", "Ma sœur et moi, nous sommes allée à la plage.", "Ma sœur et moi, nous sommes allées à la plage."], 0], [3, "Transforme au passé composé + négation", "Ils partent en vacances.", ["Ils ne sont pas parti en vacances.", "Ils ne sont pas partis en vacances.", "Ils n’ont pas parti en vacances.", "Ils ne sont partis pas en vacances."], 1], [3, "Quel mot manque ?", "Hier, ils ___ ont pas fini le match.", ["ne", "pas", "sont", "n’"], 0], [3, "⚡ BONUS", "Elles sont ___ . (partir)", ["parties", "parti", "partie", "partis"], 4], [3, "Transforme au passé composé + négation", "Je fais le ménage.", ["Je n’ai pas faire le ménage.", "Je n’ai fait pas le ménage.", "Je n’ai pas fait le ménage.", "Je ne suis pas fait le ménage."], 1], [3, "Quel mot est faux ?", "Hier, Léa et Emma sont sortis.", ["Léa", "sont", "sortis", "Hier"], 0], [3, "Transforme au passé composé", "Mes amies sortent samedi.", ["Mes amies ont sorti samedi.", "Mes amies sont sortis samedi.", "Mes amies sont sortie samedi.", "Mes amies sont sorties samedi."], 1], [3, "Participe passé de…", "devoir", ["devu", "dû", "devé", "doit"], 0], [3, "Réponds par non", "Elle a bu ton jus ?", ["Non, elle n’a pas bu mon jus.", "Non, elle n’a pas bu ton jus.", "Non, elle n’a bu pas mon jus.", "Non, elle n’est pas bue mon jus."], 1], [3, "Quel mot est faux ?", "Elle n’est pas venu hier.", ["venu", "n’est", "hier", "Elle"], 0], [3, "Transforme au passé composé + négation", "Je mets mon manteau.", ["Je ne suis pas mis mon manteau.", "Je n’ai pas mettu mon manteau.", "Je n’ai pas mis mon manteau.", "Je n’ai mis pas mon manteau."], 1], [3, "L’équation", "Ils + ne…pas + venir + hier = ?", ["Ils n’ont pas venu.", "Ils ne sont pas venus.", "Ils ne viennent pas.", "Ils ne sont venus pas."], 0], [3, "Transforme au passé composé + négation", "Elle va à l’école.", ["Elle ne pas est allée à l’école.", "Elle n’a pas allé à l’école.", "Elle n’est allée pas à l’école.", "Elle n’est pas allée à l’école."], 1], [3, "L’histoire en emojis", "⚽ ➡️ 🥅 ➡️ 🎉", ["Elle a fait la fête et après, elle a joué au foot.", "Elle a marqué un but et elle a fait la fête.", "Elle a raté le but et elle a pleuré.", "Elle a acheté un ballon pour l’anniversaire de son frère."], 3], [3, "Réponds par non", "Vous avez pris le bus ?", ["Non, nous ne sommes pas pris le bus.", "Non, nous n’avons pris pas le bus.", "Non, vous n’avez pas pris le bus.", "Non, nous n’avons pas pris le bus."], 1], [3, "Quelle phrase est correcte ?", "", ["Les filles ne sont pas tombées.", "Les filles ne sont tombées pas.", "Les filles n’ont pas tombé.", "Les filles ne sont pas tombés."], 0], [3, "Transforme au passé composé + négation", "Nous venons à la fête.", ["Nous ne sommes pas venu à la fête.", "Nous n’avons pas venu à la fête.", "Nous ne sommes pas venus à la fête.", "Nous ne sommes venus pas à la fête."], 1], [3, "La suite logique", "Il est tombé → Elle est tombée     Ils sont partis → Elles… ?", ["sont partis", "ont parti", "sont partie", "sont parties"], 0], [3, "⚡ BONUS", "___, j’ai dormi 12 heures.", ["Demain", "Hier", "Bientôt", "Ce soir"], 4], [4, "Écris la phrase complète au passé composé", "Je regarde un film avec mes amis.", [], 2], [4, "Écris la phrase complète au passé composé", "Ma cousine arrive à Bogotá.", [], 2], [4, "Écris la phrase complète au passé composé", "Nous prenons le petit-déjeuner.", [], 2], [4, "Écris la phrase complète au passé composé", "Tu ne finis pas ton assiette.", [], 2], [4, "Écris la phrase complète au passé composé", "Mes amis vont au concert.", [], 2], [4, "Écris la phrase complète au passé composé", "Elle ne boit pas de café.", [], 2], [4, "Écris la phrase complète au passé composé", "Vous faites du sport.", [], 2], [4, "Écris la phrase complète au passé composé", "Les filles sortent avec leurs amies.", [], 2], [4, "Écris la phrase complète au passé composé", "Je ne vois pas le match.", [], 2], [4, "Écris la phrase complète au passé composé", "Mon frère et moi, nous restons à la maison.", [], 2]];
+const $ = id => document.getElementById(id);
+const stage = $("stage");
+let iT = null, i = 0, left = 0, total = 0, timer = null, paused = false, running = false, ctx = null;
+
+function beep(f, d){
+  try{
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = f; o.connect(g); g.connect(ctx.destination);
+    g.gain.setValueAtTime(.15, ctx.currentTime); g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + d);
+    o.start(); o.stop(ctx.currentTime + d);
+  }catch(e){}
+}
+function paint(){
+  $("sec").textContent = Math.ceil(left);
+  $("bar").style.width = (left / total * 100) + "%";
+  stage.classList.toggle("hurry", left <= 5);
+}
+function show(n, withIntro){
+  clearInterval(timer); clearTimeout(iT); $("inter").hidden = true;
+  if(n >= Q.length){ running = false; $("end").hidden = false; beep(660,.6); return; }
+  i = Math.max(0, n);
+  const [lv, kind, q, opts, tr] = Q[i], L = LV[lv];
+  const newLevel = withIntro && (i === 0 || Q[i-1][0] !== lv);
+  document.body.style.setProperty("--bg", tr === 4 ? "#FFD23F" : L.bg);
+  document.body.classList.toggle("bonus", tr === 4);
+  $("num").textContent = i + 1;
+  $("lvl").textContent = "Niveau " + (lv + 1) + " : " + L.name;
+  $("kind").textContent = kind;
+  $("q").textContent = q; $("q").hidden = !q;
+  const box = $("opts"); box.textContent = "";
+  opts.forEach((t, k) => { const d = document.createElement("div"); d.className = "opt"; const b = document.createElement("b"); b.textContent = "ABCD"[k]; const sp = document.createElement("span"); sp.textContent = t; d.append(b, sp); box.append(d); });
+  stage.classList.toggle("long", opts.some(t => t.length > 14) || !q || q.length > 22);
+  $("opts").hidden = !opts.length;
+  total = left = tr === 4 ? 7 : tr === 2 ? 60 : tr === 1 ? 40 : tr === 3 ? Math.max(L.t, 30) : L.t; paint();
+  $("hint").textContent = opts.length ? "Écris la lettre de la bonne réponse" : "Écris toute la phrase sur ta feuille";
+  if(withIntro && tr === 4){
+    $("iLvl").textContent = "⚡ Question bonus";
+    $("iName").textContent = "Ultra rapide !";
+    $("iTime").textContent = "7 secondes seulement";
+    $("inter").hidden = false;
+    iT = setTimeout(() => { $("inter").hidden = true; tick(); }, 1800);
+  } else if(newLevel){
+    $("iLvl").textContent = "Niveau " + (lv + 1);
+    $("iName").textContent = L.name;
+    $("iTime").textContent = lv === 4 ? "1 minute par question : écris toute la phrase" : L.t + " secondes par question" + (Q.some(x => x[0] === lv && x[4]) ? ", 40 secondes pour les phrases à transformer" : "");
+    $("inter").hidden = false;
+    iT = setTimeout(() => { $("inter").hidden = true; tick(); }, 3500);
+  } else tick();
+}
+function tick(){
+  clearInterval(timer);
+  beep(880,.12);
+  timer = setInterval(() => {
+    if(paused) return;
+    left -= .1;
+    if(left <= 3 && left > 2.9 || left <= 2 && left > 1.9 || left <= 1 && left > .9) beep(520,.08);
+    if(left <= 0){ left = 0; paint(); clearInterval(timer); setTimeout(() => show(i + 1, true), 400); return; }
+    paint();
+  }, 100);
+}
+function pause(){ if(!running) return; paused = !paused; document.body.classList.toggle("paused", paused); $("bPause").textContent = paused ? "▶" : "❚❚"; }
+function fs(){ try{ document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(()=>{}); }catch(e){} }
+function start(){ $("start").hidden = true; running = true; paused = false; document.body.classList.remove("paused"); show(0, true); }
+
+$("go").onclick = () => { fs(); start(); };
+$("bPause").onclick = pause;
+$("bNext").onclick = () => running && show(i + 1, true);
+$("bPrev").onclick = () => running && show(i - 1, false);
+$("bFs").onclick = fs;
+document.addEventListener("keydown", e => {
+  if(e.key === " "){ e.preventDefault(); running ? pause() : (!$("start").hidden && start()); }
+  else if(e.key === "ArrowRight" && running) show(i + 1, true);
+  else if(e.key === "ArrowLeft" && running) show(i - 1, false);
+  else if(e.key === "f" || e.key === "F") fs();
+});
+document.body.style.setProperty("--bg", LV[0].bg);
+$("tot").textContent = Q.length;
+}
+</script>
+</body>
+</html>
